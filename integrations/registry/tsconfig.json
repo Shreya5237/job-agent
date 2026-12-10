@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": ".."
+  },
+  "include": [
+    "src/**/*.ts",
+    "../naukri/index.ts",
+    "../linkedin/index.ts",
+    "../indeed/index.ts",
+    "../foundit/index.ts",
+    "../instahyre/index.ts",
+    "../cutshort/index.ts",
+    "../wellfound/index.ts",
+    "../hirist/index.ts",
+    "../internshala/index.ts",
+    "../freshersworld/index.ts",
+    "../unstop/index.ts",
+    "../apna/index.ts",
+    "../iimjobs/index.ts",
+    "../glassdoor/index.ts",
+    "../michael-page/index.ts",
+    "../herkey/index.ts"
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "name": "Job Agent - Daily Discovery & Report Schedule",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "schedule-discovery",
+      "name": "Every 6 Hours Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.JOB_AGENT_API_URL}}/api/jobs/expire-stale",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.JOB_AGENT_USER_JWT}}"
+            }
+          ]
+        }
+      },
+      "id": "expire-stale-jobs",
+      "name": "Expire Stale Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 260]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * *"
+            }
+          ]
+        }
+      },
+      "id": "daily-report-trigger",
+      "name": "Daily 18:00 UTC Report Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.JOB_AGENT_API_URL}}/api/reports/daily/generate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.JOB_AGENT_USER_JWT}}"
+            }
+          ]
+        }
+      },
+      "id": "generate-daily-report",
+      "name": "Generate Daily Job Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 480]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours Trigger": {
+      "main": [[{ "node": "Expire Stale Jobs", "type": "main", "index": 0 }]]
+    },
+    "Daily 18:00 UTC Report Trigger": {
+      "main": [[{ "node": "Generate Daily Job Report", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

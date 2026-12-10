@@ -1,0 +1,25 @@
+{
+  "name": "@job-agent/integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/registry/src/index.js",
+  "types": "./dist/registry/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/registry/src/index.d.ts",
+      "default": "./dist/registry/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@job-agent/integrations-base": "*",
+    "@job-agent/shared": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

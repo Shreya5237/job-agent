@@ -1,0 +1,33 @@
+{
+  "name": "job-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Autonomous AI Job Application Agent - Personal Job Discovery and Application Platform",
+  "workspaces": [
+    "apps/*",
+    "shared",
+    "ai",
+    "workers",
+    "automation",
+    "integrations/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@job-agent/shared && npm run build --workspace=@job-agent/integrations-base && npm run build --workspace=@job-agent/integrations && npm run build --workspace=@job-agent/ai && npm run build --workspace=@job-agent/workers && npm run build --workspace=@job-agent/automation && npm run build --workspace=@job-agent/api && npm run build --workspace=@job-agent/web",
+    "build:backend": "npm run build --workspace=@job-agent/shared && npm run build --workspace=@job-agent/integrations-base && npm run build --workspace=@job-agent/integrations && npm run build --workspace=@job-agent/ai && npm run build --workspace=@job-agent/workers && npm run build --workspace=@job-agent/automation && npm run build --workspace=@job-agent/api",
+    "dev:api": "npm run dev --workspace=@job-agent/api",
+    "dev:web": "npm run dev --workspace=@job-agent/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck --workspace=@job-agent/shared && npm run typecheck --workspace=@job-agent/integrations-base && npm run typecheck --workspace=@job-agent/integrations && npm run typecheck --workspace=@job-agent/ai && npm run typecheck --workspace=@job-agent/workers && npm run typecheck --workspace=@job-agent/automation && npm run typecheck --workspace=@job-agent/api && npm run typecheck --workspace=@job-agent/web"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/supertest": "^6.0.2",
+    "supertest": "^7.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

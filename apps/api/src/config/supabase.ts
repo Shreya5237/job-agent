@@ -3,14 +3,24 @@ import { getEnv } from './env.js';
 
 let adminClient: SupabaseClient | null = null;
 
+export function hasServiceRoleKey(): boolean {
+  const env = getEnv();
+  return Boolean(
+    env.SUPABASE_SERVICE_ROLE_KEY &&
+      env.SUPABASE_SERVICE_ROLE_KEY !== 'YOUR_SUPABASE_SERVICE_ROLE_KEY'
+  );
+}
+
 /**
  * Server-only Supabase admin client using the service role key.
  * NEVER expose this key or client to browser code.
+ * Falls back to anon/publishable client if service role key is not yet configured.
  */
 export function getAdminSupabase(): SupabaseClient {
   if (adminClient) return adminClient;
   const env = getEnv();
-  adminClient = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  const key = hasServiceRoleKey() ? env.SUPABASE_SERVICE_ROLE_KEY : env.SUPABASE_ANON_KEY;
+  adminClient = createClient(env.SUPABASE_URL, key, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

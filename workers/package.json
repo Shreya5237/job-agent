@@ -17,6 +17,7 @@
     "start:worker": "node dist/worker-runner.js"
   },
   "dependencies": {
+    "@job-agent/integrations": "*",
     "@job-agent/integrations-base": "*",
     "@job-agent/shared": "*",
     "@supabase/supabase-js": "^2.47.10",

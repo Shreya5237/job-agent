@@ -17,7 +17,8 @@ export default async function DashboardLayout({
           <h1 className="text-lg font-semibold">Supabase environment not configured</h1>
           <p className="mt-2 text-sm">
             Set <code>NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in{' '}
+            <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (or{' '}
+            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>) in{' '}
             <code>apps/web/.env.local</code> to enable authentication.
           </p>
         </div>

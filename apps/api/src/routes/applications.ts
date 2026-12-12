@@ -40,6 +40,7 @@ const DecisionSchema = z.object({
     )
     .optional(),
   editedResumeId: z.string().optional(),
+  editedCoverLetter: z.string().max(15000).optional(),
   confirmationId: z.string().trim().max(200).optional(),
   notes: z.string().trim().max(1000).default(''),
 });
@@ -175,7 +176,8 @@ export function createApplicationsRouter(deps: AppDependencies): Router {
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
         .eq('mode', 'automatic')
-        .eq('status', 'submitted');
+        .eq('status', 'submitted')
+        .gte('applied_at', todayStart.toISOString());
 
       const eligibility = evaluateSubmissionEligibility({
         portalId: job.portalName,
@@ -280,10 +282,15 @@ export function createApplicationsRouter(deps: AppDependencies): Router {
       const appUpdates: Record<string, unknown> = {};
       if (body.editedAnswers) {
         appUpdates.form_answers = body.editedAnswers;
-        appUpdates.unanswered_questions = [];
+        appUpdates.unanswered_questions = body.editedAnswers
+          .filter((a) => !a.answer.trim())
+          .map((a) => a.question);
       }
       if (body.editedResumeId) {
         appUpdates.resume_id = body.editedResumeId;
+      }
+      if (body.editedCoverLetter !== undefined) {
+        appUpdates.cover_letter = body.editedCoverLetter;
       }
 
       if (body.action === 'approve') {

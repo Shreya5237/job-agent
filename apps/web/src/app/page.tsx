@@ -19,7 +19,7 @@ export default async function HomePage() {
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-6">
       <div className="max-w-2xl w-full rounded-2xl border border-slate-800 bg-slate-900/80 p-10 text-slate-100 shadow-2xl">
         <span className="inline-flex items-center rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-300 ring-1 ring-inset ring-indigo-500/30">
-          Phase 1–2 Active · Personal Job Agent
+          Personal AI Job Application Platform
         </span>
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-white">
           Autonomous AI Job Application Agent

@@ -34,11 +34,18 @@ export function createApp(
   options: { corsOrigin?: string; disableRateLimit?: boolean } = {}
 ): Express {
   const app = express();
+  app.set('trust proxy', 1);
+
+  const rawCorsOrigin = options.corsOrigin ?? process.env.CORS_ORIGIN ?? 'http://localhost:3000';
+  const corsOrigins = rawCorsOrigin
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
 
   app.use(helmet());
   app.use(
     cors({
-      origin: options.corsOrigin ?? process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+      origin: corsOrigins.length <= 1 ? corsOrigins[0] ?? 'http://localhost:3000' : corsOrigins,
       credentials: true,
     })
   );

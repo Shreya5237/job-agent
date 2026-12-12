@@ -1,11 +1,10 @@
 import type OpenAI from 'openai';
-import { zodResponseFormat } from 'openai/helpers/zod';
 import {
   normalizeSkillName,
   ParsedResumeOutputSchema,
   type ParsedResumeData,
 } from '@job-agent/shared';
-import { createOpenAIClient } from './openai-client.js';
+import { runStructuredCompletion } from './openai-client.js';
 
 const RESUME_PARSER_SYSTEM_PROMPT = `You are a strict, evidence-based resume extraction engine.
 Your job is to extract structured candidate data from raw resume text into the exact JSON schema provided.
@@ -86,34 +85,16 @@ export async function parseResumeText(
     throw new Error('Resume text is too short to parse meaningfully (minimum 30 characters).');
   }
 
-  const client = options.client ?? createOpenAIClient(options.apiKey);
-  const model = options.model ?? process.env.OPENAI_RESUME_MODEL ?? 'gpt-4o-mini';
-
-  const completion = await client.beta.chat.completions.parse({
-    model,
+  const parsed = await runStructuredCompletion({
+    client: options.client,
+    apiKey: options.apiKey,
+    model: options.model,
     temperature: 0,
-    messages: [
-      { role: 'system', content: RESUME_PARSER_SYSTEM_PROMPT },
-      {
-        role: 'user',
-        content: `Parse the following resume text into structured JSON:\n\n---\n${cleanedText.slice(0, 60000)}\n---`,
-      },
-    ],
-    response_format: zodResponseFormat(ParsedResumeOutputSchema, 'parsed_resume'),
+    systemPrompt: RESUME_PARSER_SYSTEM_PROMPT,
+    userPrompt: `Parse the following resume text into structured JSON:\n\n---\n${cleanedText.slice(0, 60000)}\n---`,
+    schema: ParsedResumeOutputSchema,
+    schemaName: 'parsed_resume',
   });
 
-  const message = completion.choices[0]?.message;
-  if (!message) {
-    throw new Error('OpenAI returned an empty response while parsing resume.');
-  }
-
-  if (message.refusal) {
-    throw new Error(`OpenAI refused resume parse request: ${message.refusal}`);
-  }
-
-  if (!message.parsed) {
-    throw new Error('OpenAI did not return structured parsed resume data.');
-  }
-
-  return sanitizeParsedResume(message.parsed);
+  return sanitizeParsedResume(parsed);
 }

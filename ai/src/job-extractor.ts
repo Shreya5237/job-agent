@@ -1,7 +1,6 @@
 import type OpenAI from 'openai';
-import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
-import { createOpenAIClient } from './openai-client.js';
+import { runStructuredCompletion } from './openai-client.js';
 
 export const ExtractedJobRequirementsSchema = z.object({
   mandatoryQualifications: z.array(z.string()),
@@ -29,25 +28,14 @@ export async function extractJobRequirements(
   descriptionRaw: string,
   options: { client?: OpenAI; apiKey?: string; model?: string } = {}
 ): Promise<ExtractedJobRequirements> {
-  const client = options.client ?? createOpenAIClient(options.apiKey);
-  const model = options.model ?? process.env.OPENAI_RESUME_MODEL ?? 'gpt-4o-mini';
-
-  const completion = await client.beta.chat.completions.parse({
-    model,
+  return runStructuredCompletion({
+    client: options.client,
+    apiKey: options.apiKey,
+    model: options.model,
     temperature: 0,
-    messages: [
-      { role: 'system', content: JOB_EXTRACTOR_PROMPT },
-      {
-        role: 'user',
-        content: `Extract structured requirements from this job description:\n\n${descriptionRaw.slice(0, 40000)}`,
-      },
-    ],
-    response_format: zodResponseFormat(ExtractedJobRequirementsSchema, 'extracted_job'),
+    systemPrompt: JOB_EXTRACTOR_PROMPT,
+    userPrompt: `Extract structured requirements from this job description:\n\n${descriptionRaw.slice(0, 40000)}`,
+    schema: ExtractedJobRequirementsSchema,
+    schemaName: 'extracted_job',
   });
-
-  const parsed = completion.choices[0]?.message?.parsed;
-  if (!parsed) {
-    throw new Error('Failed to extract structured requirements from job description.');
-  }
-  return parsed;
 }

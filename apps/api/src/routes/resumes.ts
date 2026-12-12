@@ -64,7 +64,6 @@ export function createResumesRouter(deps: AppDependencies): Router {
     try {
       const user = req.user!;
       const supabase = req.userSupabase!;
-      const admin = deps.getAdminClient();
 
       if (!req.file) {
         throw new HttpError(400, 'MISSING_FILE', 'Please attach a PDF, DOCX, or DOC resume file.');
@@ -86,7 +85,7 @@ export function createResumesRouter(deps: AppDependencies): Router {
       const safeName = sanitizeFileName(req.file.originalname);
       const storagePath = `${user.id}/${crypto.randomUUID()}-${safeName}`;
 
-      const { error: uploadError } = await admin.storage
+      const { error: uploadError } = await supabase.storage
         .from('resumes')
         .upload(storagePath, req.file.buffer, {
           contentType: req.file.mimetype || 'application/octet-stream',
@@ -125,7 +124,7 @@ export function createResumesRouter(deps: AppDependencies): Router {
 
       if (insertError || !inserted) {
         // Best-effort cleanup of uploaded file if DB insert fails
-        await admin.storage.from('resumes').remove([storagePath]);
+        await supabase.storage.from('resumes').remove([storagePath]);
         throw new HttpError(
           500,
           'RESUME_DB_INSERT_FAILED',
@@ -355,7 +354,6 @@ export function createResumesRouter(deps: AppDependencies): Router {
     try {
       const user = req.user!;
       const supabase = req.userSupabase!;
-      const admin = deps.getAdminClient();
       const resumeId = req.params.id;
 
       const { data: existing, error } = await supabase
@@ -372,7 +370,7 @@ export function createResumesRouter(deps: AppDependencies): Router {
         throw new HttpError(404, 'RESUME_NOT_FOUND', 'Resume not found.');
       }
 
-      const { data: signed, error: signError } = await admin.storage
+      const { data: signed, error: signError } = await supabase.storage
         .from('resumes')
         .createSignedUrl(existing.file_path, 60);
 
@@ -390,7 +388,6 @@ export function createResumesRouter(deps: AppDependencies): Router {
     try {
       const user = req.user!;
       const supabase = req.userSupabase!;
-      const admin = deps.getAdminClient();
       const resumeId = req.params.id;
 
       const { data: existing, error: fetchError } = await supabase
@@ -417,7 +414,7 @@ export function createResumesRouter(deps: AppDependencies): Router {
         throw new HttpError(500, 'RESUME_DELETE_FAILED', deleteDbError.message);
       }
 
-      await admin.storage.from('resumes').remove([existing.file_path]);
+      await supabase.storage.from('resumes').remove([existing.file_path]);
 
       await writeAuditLog(supabase, {
         userId: user.id,

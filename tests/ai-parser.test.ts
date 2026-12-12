@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseResumeText, sanitizeParsedResume } from '@job-agent/ai';
+import {
+  extractJsonFromModelText,
+  NVIDIA_DEFAULT_BASE_URL,
+  NVIDIA_DEFAULT_MODEL,
+  parseResumeText,
+  resolveAIConfig,
+  sanitizeParsedResume,
+} from '@job-agent/ai';
 import type { ParsedResumeData } from '@job-agent/shared';
 
 describe('AI Resume Parser', () => {
@@ -153,5 +160,28 @@ describe('AI Resume Parser', () => {
     expect(result.fullName).toBe('Rohan Verma');
     expect(result.skills.find((s) => s.name === 'Java')?.yearsOfExperience).toBe(0.5);
     expect(result.skills.find((s) => s.name === 'Go')?.yearsOfExperience).toBe(0);
+  });
+
+  it('resolves NVIDIA Nemotron NIM configuration and extracts JSON from reasoning <think> responses', () => {
+    const prevKey = process.env.NVIDIA_API_KEY;
+    const prevProvider = process.env.AI_PROVIDER;
+    try {
+      process.env.AI_PROVIDER = 'nvidia';
+      process.env.NVIDIA_API_KEY = 'nvapi-test-key-123';
+      const cfg = resolveAIConfig();
+      expect(cfg.provider).toBe('nvidia');
+      expect(cfg.baseURL).toBe(NVIDIA_DEFAULT_BASE_URL);
+      expect(cfg.model).toBe(NVIDIA_DEFAULT_MODEL);
+
+      const parsed = extractJsonFromModelText(
+        '<think>Analyzing resume carefully...</think>\n```json\n{"fullName":"Meera Iyer","skills":[]}\n```'
+      ) as { fullName: string };
+      expect(parsed.fullName).toBe('Meera Iyer');
+    } finally {
+      if (prevKey === undefined) delete process.env.NVIDIA_API_KEY;
+      else process.env.NVIDIA_API_KEY = prevKey;
+      if (prevProvider === undefined) delete process.env.AI_PROVIDER;
+      else process.env.AI_PROVIDER = prevProvider;
+    }
   });
 });

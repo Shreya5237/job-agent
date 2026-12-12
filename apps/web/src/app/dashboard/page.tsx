@@ -167,7 +167,7 @@ export default function DashboardOverviewPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-semibold text-slate-900">
-            Milestone 1–2 Setup Checklist
+            Candidate Setup Checklist
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             Complete your verified candidate profile before activating job discovery and matching.
@@ -244,8 +244,8 @@ export default function DashboardOverviewPage() {
               16 Target Job Portals — Connector Readiness
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Honest live state: connector implementations are scheduled for Phase 4 after official
-              API and automation policy verification.
+              Live policy and sync status across all 16 job portals (authorized alert/feed
+              ingestion and human-approved submission).
             </p>
           </div>
           <Link

@@ -39,6 +39,10 @@ steps:
         '--platform',
         'managed',
         '--allow-unauthenticated',
+        '--set-env-vars',
+        'NODE_ENV=production,CORS_ORIGIN=$_CORS_ORIGIN,AI_PROVIDER=$_AI_PROVIDER,SUPABASE_URL=$_NEXT_PUBLIC_SUPABASE_URL,SUPABASE_ANON_KEY=$_NEXT_PUBLIC_SUPABASE_ANON_KEY',
+        '--set-secrets',
+        'SUPABASE_SERVICE_ROLE_KEY=SUPABASE_SERVICE_ROLE_KEY:latest,NVIDIA_API_KEY=NVIDIA_API_KEY:latest,OPENAI_API_KEY=OPENAI_API_KEY:latest,ENCRYPTION_KEY=ENCRYPTION_KEY:latest,REDIS_URL=REDIS_URL:latest',
       ]
 
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -62,3 +66,5 @@ substitutions:
   _NEXT_PUBLIC_SUPABASE_URL: ''
   _NEXT_PUBLIC_SUPABASE_ANON_KEY: ''
   _NEXT_PUBLIC_API_URL: ''
+  _CORS_ORIGIN: ''
+  _AI_PROVIDER: nvidia

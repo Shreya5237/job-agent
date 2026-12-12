@@ -1,6 +1,6 @@
 import { Queue, type JobsOptions } from 'bullmq';
 import type { PortalId } from '@job-agent/shared';
-import { createRedisConnection } from './redis.js';
+import { createWorkerRedisConnection } from './redis.js';
 
 export const DISCOVERY_QUEUE_NAME = 'job-discovery';
 export const SUBMISSION_QUEUE_NAME = 'application-submission';
@@ -21,9 +21,40 @@ export interface SubmissionJobPayload {
   idempotencyKey: string;
 }
 
+export interface DailyReportJobPayload {
+  userId: string;
+  reportDate?: string;
+}
+
 export function createDiscoveryQueue(redisUrl?: string): Queue<DiscoveryJobPayload> {
-  const connection = createRedisConnection(redisUrl);
+  const connection = createWorkerRedisConnection(redisUrl);
   return new Queue<DiscoveryJobPayload>(DISCOVERY_QUEUE_NAME, {
+    connection,
+    defaultJobOptions: {
+      attempts: 2,
+      backoff: { type: 'exponential', delay: 5000 },
+      removeOnComplete: 100,
+      removeOnFail: 200,
+    },
+  });
+}
+
+export function createSubmissionQueue(redisUrl?: string): Queue<SubmissionJobPayload> {
+  const connection = createWorkerRedisConnection(redisUrl);
+  return new Queue<SubmissionJobPayload>(SUBMISSION_QUEUE_NAME, {
+    connection,
+    defaultJobOptions: {
+      attempts: 2,
+      backoff: { type: 'exponential', delay: 5000 },
+      removeOnComplete: 100,
+      removeOnFail: 200,
+    },
+  });
+}
+
+export function createDailyReportQueue(redisUrl?: string): Queue<DailyReportJobPayload> {
+  const connection = createWorkerRedisConnection(redisUrl);
+  return new Queue<DailyReportJobPayload>(DAILY_REPORT_QUEUE_NAME, {
     connection,
     defaultJobOptions: {
       attempts: 2,
@@ -44,5 +75,24 @@ export async function enqueuePortalDiscovery(
 
   const jobOptions: JobsOptions = { jobId };
   const job = await queue.add('discover-portal', payload, jobOptions);
+  return { jobId: job.id ?? jobId };
+}
+
+export async function enqueueApplicationSubmission(
+  queue: Queue<SubmissionJobPayload>,
+  payload: SubmissionJobPayload
+): Promise<{ jobId: string }> {
+  const jobId = `submit:${payload.userId}:${payload.idempotencyKey}`;
+  const job = await queue.add('submit-application', payload, { jobId });
+  return { jobId: job.id ?? jobId };
+}
+
+export async function enqueueDailyReport(
+  queue: Queue<DailyReportJobPayload>,
+  payload: DailyReportJobPayload
+): Promise<{ jobId: string }> {
+  const dateKey = payload.reportDate ?? new Date().toISOString().slice(0, 10);
+  const jobId = `daily-report:${payload.userId}:${dateKey}`;
+  const job = await queue.add('generate-daily-report', payload, { jobId });
   return { jobId: job.id ?? jobId };
 }

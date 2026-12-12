@@ -1,8 +1,7 @@
 import type OpenAI from 'openai';
-import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import type { CandidateProfile, CandidateSkill, JobRecord } from '@job-agent/shared';
-import { createOpenAIClient } from './openai-client.js';
+import { runStructuredCompletion } from './openai-client.js';
 
 export const PreparedApplicationOutputSchema = z.object({
   coverLetter: z.string(),
@@ -39,9 +38,6 @@ export async function generateApplicationContent(
   },
   options: { client?: OpenAI; apiKey?: string; model?: string } = {}
 ): Promise<PreparedApplicationOutput> {
-  const client = options.client ?? createOpenAIClient(options.apiKey);
-  const model = options.model ?? process.env.OPENAI_RESUME_MODEL ?? 'gpt-4o-mini';
-
   const contextPayload = {
     candidateProfile: {
       fullName: params.profile.fullName,
@@ -71,22 +67,14 @@ export async function generateApplicationContent(
     screeningQuestions: params.questions,
   };
 
-  const completion = await client.beta.chat.completions.parse({
-    model,
+  return runStructuredCompletion({
+    client: options.client,
+    apiKey: options.apiKey,
+    model: options.model,
     temperature: 0.1,
-    messages: [
-      { role: 'system', content: ANSWER_GENERATOR_PROMPT },
-      { role: 'user', content: JSON.stringify(contextPayload) },
-    ],
-    response_format: zodResponseFormat(
-      PreparedApplicationOutputSchema,
-      'prepared_application'
-    ),
+    systemPrompt: ANSWER_GENERATOR_PROMPT,
+    userPrompt: JSON.stringify(contextPayload),
+    schema: PreparedApplicationOutputSchema,
+    schemaName: 'prepared_application',
   });
-
-  const parsed = completion.choices[0]?.message?.parsed;
-  if (!parsed) {
-    throw new Error('Failed to generate structured application package.');
-  }
-  return parsed;
 }

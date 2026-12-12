@@ -31,6 +31,8 @@ export default function MatchesPage() {
   const [loading, setLoading] = useState(true);
   const [evaluatingId, setEvaluatingId] = useState<string | null>(null);
   const [preparingId, setPreparingId] = useState<string | null>(null);
+  const [questionsDrafts, setQuestionsDrafts] = useState<Record<string, string>>({});
+  const [showQuestionsFor, setShowQuestionsFor] = useState<string | null>(null);
   const [minScoreFilter, setMinScoreFilter] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -72,11 +74,17 @@ export default function MatchesPage() {
     setPreparingId(jobId);
     setError(null);
     try {
+      const rawQuestions = questionsDrafts[jobId] ?? '';
+      const questions = rawQuestions
+        .split(/\r?\n/)
+        .map((q) => q.trim())
+        .filter(Boolean);
       await apiFetch('/api/applications/prepare', {
         method: 'POST',
-        body: JSON.stringify({ jobId, questions: [] }),
+        body: JSON.stringify({ jobId, questions }),
       });
       setNotice('Application package prepared and sent to Approval Center.');
+      setShowQuestionsFor(null);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to prepare application.');
@@ -207,17 +215,45 @@ export default function MatchesPage() {
                     </a>
                   )}
                   {!m.application && (
-                    <button
-                      type="button"
-                      disabled={preparingId === m.job_id}
-                      onClick={() => handlePrepareApplication(m.job_id)}
-                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
-                    >
-                      {preparingId === m.job_id ? 'Preparing...' : 'Prepare Application'}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowQuestionsFor(showQuestionsFor === m.job_id ? null : m.job_id)
+                        }
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        {showQuestionsFor === m.job_id ? 'Hide Questions' : '+ Screening Questions'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={preparingId === m.job_id}
+                        onClick={() => handlePrepareApplication(m.job_id)}
+                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                      >
+                        {preparingId === m.job_id ? 'Preparing...' : 'Prepare Application'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
+
+              {showQuestionsFor === m.job_id && !m.application && (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Optional Portal Screening Questions (one per line)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={questionsDrafts[m.job_id] ?? ''}
+                    onChange={(e) =>
+                      setQuestionsDrafts({ ...questionsDrafts, [m.job_id]: e.target.value })
+                    }
+                    placeholder={'What is your notice period?\nDescribe a backend API you built.'}
+                    className="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">

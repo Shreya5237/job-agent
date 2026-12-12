@@ -33,8 +33,12 @@ export function createAuthMiddleware(
         throw new HttpError(401, 'UNAUTHORIZED', 'Empty authorization token.');
       }
 
-      const admin = getAdminClient();
-      const { data, error } = await admin.auth.getUser(token);
+      const userClient = createUserClient(token);
+      let { data, error } = await userClient.auth.getUser(token);
+      if (error || !data.user) {
+        const admin = getAdminClient();
+        ({ data, error } = await admin.auth.getUser(token));
+      }
       if (error || !data.user) {
         throw new HttpError(401, 'INVALID_TOKEN', 'Authentication token is invalid or expired.');
       }
@@ -44,7 +48,7 @@ export function createAuthMiddleware(
         email: data.user.email ?? '',
       };
       req.accessToken = token;
-      req.userSupabase = createUserClient(token);
+      req.userSupabase = userClient;
       next();
     } catch (err) {
       next(err);

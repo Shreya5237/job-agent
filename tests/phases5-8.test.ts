@@ -387,6 +387,7 @@ describe('Phase 5-8 API End-to-End Flow', () => {
               filters.push((r) => r[col] === val);
               return q;
             },
+            gte: () => q,
             lt: () => q,
             order: () => q,
             limit: () => q,

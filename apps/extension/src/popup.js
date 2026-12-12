@@ -302,15 +302,68 @@ el('syncTabBtn').addEventListener('click', async () => {
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: appTab.id },
       func: () => {
+        const parseTokenPayload = (raw) => {
+          if (!raw) return null;
+          let text = raw;
+          if (text.startsWith('base64-')) {
+            try {
+              const b64 = text.slice('base64-'.length).replace(/-/g, '+').replace(/_/g, '/');
+              text = decodeURIComponent(escape(atob(b64)));
+            } catch {
+              try {
+                text = atob(text.slice('base64-'.length));
+              } catch {}
+            }
+          }
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed?.access_token) return parsed.access_token;
+          } catch {}
+          return null;
+        };
+
+        // 1. Check localStorage
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
-            try {
-              const parsed = JSON.parse(localStorage.getItem(k) || '{}');
-              if (parsed?.access_token) return parsed.access_token;
-            } catch {}
+          if (k && k.startsWith('sb-') && k.includes('auth-token')) {
+            const tok = parseTokenPayload(localStorage.getItem(k));
+            if (tok) return tok;
           }
         }
+
+        // 2. Check @supabase/ssr cookies (single or chunked .0, .1, ...)
+        const cookieMap = new Map();
+        for (const part of document.cookie.split(';')) {
+          const idx = part.indexOf('=');
+          if (idx === -1) continue;
+          const name = part.slice(0, idx).trim();
+          const val = decodeURIComponent(part.slice(idx + 1).trim());
+          cookieMap.set(name, val);
+        }
+
+        const bases = new Set();
+        for (const name of cookieMap.keys()) {
+          if (name.startsWith('sb-') && name.includes('auth-token')) {
+            bases.add(name.replace(/\.\d+$/, ''));
+          }
+        }
+
+        for (const base of bases) {
+          const direct = cookieMap.get(base);
+          if (direct) {
+            const tok = parseTokenPayload(direct);
+            if (tok) return tok;
+          }
+          let combined = '';
+          for (let i = 0; i < 20; i++) {
+            const chunk = cookieMap.get(`${base}.${i}`);
+            if (!chunk) break;
+            combined += chunk;
+          }
+          const tok = parseTokenPayload(combined);
+          if (tok) return tok;
+        }
+
         return null;
       },
     });

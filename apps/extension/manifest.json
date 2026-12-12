@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Job Agent Copilot (16 Portals)",
+  "version": "0.1.0",
+  "description": "Session-aware Job Discovery, AI Match Scoring, and Form Autofill Copilot across all 16 job portals without storing portal passwords.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "http://localhost:4000/*",
+    "https://*.supabase.co/*",
+    "https://*.naukri.com/*",
+    "https://*.linkedin.com/*",
+    "https://*.indeed.com/*",
+    "https://*.indeed.co.in/*",
+    "https://*.foundit.in/*",
+    "https://*.instahyre.com/*",
+    "https://*.cutshort.io/*",
+    "https://*.wellfound.com/*",
+    "https://*.hirist.tech/*",
+    "https://*.hirist.com/*",
+    "https://*.internshala.com/*",
+    "https://*.freshersworld.com/*",
+    "https://*.unstop.com/*",
+    "https://*.apna.co/*",
+    "https://*.iimjobs.com/*",
+    "https://*.glassdoor.com/*",
+    "https://*.glassdoor.co.in/*",
+    "https://*.michaelpage.co.in/*",
+    "https://*.michaelpage.com/*",
+    "https://*.herkey.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "Job Agent Copilot"
+  }
+}

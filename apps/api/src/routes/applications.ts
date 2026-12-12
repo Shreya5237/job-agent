@@ -25,6 +25,7 @@ import { ensureUserProfile } from './profile.js';
 const PrepareApplicationSchema = z.object({
   jobId: z.string().min(1),
   questions: z.array(z.string().trim().min(1)).max(30).default([]),
+  reuseIfExists: z.boolean().optional().default(false),
 });
 
 const DecisionSchema = z.object({
@@ -101,6 +102,61 @@ export function createApplicationsRouter(deps: AppDependencies): Router {
     }
   });
 
+  router.get('/copilot-context', async (req, res, next) => {
+    try {
+      const user = req.user!;
+      const supabase = req.userSupabase!;
+
+      const [profileRow, prefsRow, skillsRes, resumesRes] = await Promise.all([
+        ensureUserProfile(supabase, user.id, user.email),
+        ensureUserPreferences(supabase, user.id),
+        supabase.from('skills').select('*').eq('user_id', user.id),
+        supabase
+          .from('resumes')
+          .select('id, version_name, target_category, file_name, is_primary')
+          .eq('user_id', user.id)
+          .order('is_primary', { ascending: false }),
+      ]);
+
+      if (skillsRes.error) throw new HttpError(500, 'SKILLS_FETCH_FAILED', skillsRes.error.message);
+      if (resumesRes.error) {
+        throw new HttpError(500, 'RESUMES_FETCH_FAILED', resumesRes.error.message);
+      }
+
+      res.json({
+        profile: mapProfileRow(profileRow as ProfileRow),
+        preferences: mapPreferencesRow(prefsRow),
+        skills: ((skillsRes.data ?? []) as SkillRow[]).map(mapSkillRow),
+        resumes: resumesRes.data ?? [],
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/by-job/:jobId', async (req, res, next) => {
+    try {
+      const user = req.user!;
+      const supabase = req.userSupabase!;
+      const { data: appRow, error } = await supabase
+        .from('applications')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('job_id', req.params.jobId)
+        .maybeSingle();
+
+      if (error) throw new HttpError(500, 'APP_FETCH_FAILED', error.message);
+      if (!appRow) {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No prepared application for this job.' } });
+        return;
+      }
+
+      res.json({ application: appRow });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.post('/prepare', async (req, res, next) => {
     try {
       const user = req.user!;
@@ -109,12 +165,16 @@ export function createApplicationsRouter(deps: AppDependencies): Router {
 
       const { data: existingApp } = await supabase
         .from('applications')
-        .select('id, status')
+        .select('*')
         .eq('user_id', user.id)
         .eq('job_id', body.jobId)
         .maybeSingle();
 
       if (existingApp) {
+        if (body.reuseIfExists) {
+          res.status(200).json({ application: existingApp, reused: true });
+          return;
+        }
         throw new HttpError(
           409,
           'DUPLICATE_APPLICATION',

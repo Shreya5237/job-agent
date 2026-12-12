@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import {
   canonicalizeJobUrl,
   ManualJobImportSchema,
@@ -174,6 +175,76 @@ export function createJobsRouter(): Router {
         status: result.status,
         duplicateReason: result.duplicateReason,
         job: mapJobRow(row as JobRow),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/extension-import', async (req, res, next) => {
+    try {
+      const user = req.user!;
+      const supabase = req.userSupabase!;
+      const BatchSchema = z.object({
+        jobs: z.array(ManualJobImportSchema).min(1).max(25),
+      });
+      const { jobs: items } = BatchSchema.parse(req.body);
+
+      let insertedCount = 0;
+      let duplicateCount = 0;
+      const importedJobs: JobRecord[] = [];
+
+      for (const input of items) {
+        const canonicalUrl = canonicalizeJobUrl(input.canonicalUrl);
+        const urlHash = sha256Hex(canonicalUrl);
+        const portalJobId = input.portalJobId ?? `ext-${urlHash.slice(0, 16)}`;
+
+        const result = await ingestNormalizedJob(supabase, user.id, {
+          portalName: input.portalName,
+          portalJobId,
+          canonicalUrl,
+          urlHash,
+          title: input.title,
+          normalizedTitle: normalizeTextKey(input.title),
+          companyName: input.companyName,
+          normalizedCompany: normalizeTextKey(input.companyName),
+          location: input.location,
+          workMode: input.workMode,
+          salaryRaw: input.salaryRaw,
+          salaryMin: input.salaryMin,
+          salaryMax: input.salaryMax,
+          experienceMinYears: input.experienceMinYears,
+          experienceMaxYears: input.experienceMaxYears,
+          descriptionRaw: input.descriptionRaw,
+          descriptionHash: computeDescriptionHash(input.descriptionRaw),
+          postedAt: input.postedAt ?? null,
+          expiresAt: input.expiresAt ?? null,
+        });
+
+        if (result.status === 'inserted') insertedCount++;
+        else duplicateCount++;
+
+        const { data: row } = await supabase
+          .from('jobs')
+          .select('*')
+          .eq('id', result.jobId)
+          .eq('user_id', user.id)
+          .single();
+
+        if (row) importedJobs.push(mapJobRow(row as JobRow));
+      }
+
+      await writeAuditLog(supabase, {
+        userId: user.id,
+        action: 'job.extension_batch_imported',
+        resourceType: 'job',
+        metadata: { total: items.length, insertedCount, duplicateCount },
+      });
+
+      res.status(200).json({
+        insertedCount,
+        duplicateCount,
+        jobs: importedJobs,
       });
     } catch (err) {
       next(err);

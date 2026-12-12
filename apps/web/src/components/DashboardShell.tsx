@@ -9,6 +9,7 @@ import {
   Globe,
   LayoutDashboard,
   LogOut,
+  Send,
   Sliders,
   UserCheck,
   BarChart3,
@@ -30,6 +31,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/jobs', label: 'Discovered Jobs', icon: Briefcase },
   { href: '/dashboard/matches', label: 'Job Matches', icon: Briefcase },
   { href: '/dashboard/approvals', label: 'Approval Center', icon: CheckSquare },
+  { href: '/dashboard/copilot', label: 'Extension & Email Apply', icon: Send },
   { href: '/dashboard/portals', label: 'Portal Connections (16)', icon: Globe },
   { href: '/dashboard/reports', label: 'Analytics & Reports', icon: BarChart3 },
 ];

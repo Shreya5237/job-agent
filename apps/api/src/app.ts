@@ -9,6 +9,7 @@ import { errorHandler } from './middleware/error-handler.js';
 import { createApplicationsRouter } from './routes/applications.js';
 import { createDashboardRouter } from './routes/dashboard.js';
 import { createDiscoveryRouter } from './routes/discovery.js';
+import { createEmailApplyRouter } from './routes/email-apply.js';
 import { createHealthRouter } from './routes/health.js';
 import { createJobsRouter } from './routes/jobs.js';
 import { createMatchesRouter } from './routes/matches.js';
@@ -45,7 +46,21 @@ export function createApp(
   app.use(helmet());
   app.use(
     cors({
-      origin: corsOrigins.length <= 1 ? corsOrigins[0] ?? 'http://localhost:3000' : corsOrigins,
+      origin(requestOrigin, callback) {
+        if (!requestOrigin) {
+          callback(null, true);
+          return;
+        }
+        if (/^chrome-extension:\/\/[a-z]{32}$/i.test(requestOrigin)) {
+          callback(null, true);
+          return;
+        }
+        if (corsOrigins.includes('*') || corsOrigins.includes(requestOrigin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`Origin "${requestOrigin}" is not allowed by CORS.`));
+      },
       credentials: true,
     })
   );
@@ -74,6 +89,7 @@ export function createApp(
   app.use('/api/portals', requireAuth, createPortalsRouter());
   app.use('/api/matches', requireAuth, createMatchesRouter(deps));
   app.use('/api/applications', requireAuth, createApplicationsRouter(deps));
+  app.use('/api/email-apply', requireAuth, createEmailApplyRouter());
   app.use('/api/reports', requireAuth, createReportsRouter());
   app.use('/api/dashboard', requireAuth, createDashboardRouter());
 

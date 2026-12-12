@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Job Agent Copilot</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="brand">
+          <div class="logo">JA</div>
+          <div>
+            <h1>Job Agent Copilot</h1>
+            <p class="subtitle">16-Portal Session Assistant</p>
+          </div>
+        </div>
+        <span id="portalBadge" class="badge">Detecting...</span>
+      </header>
+
+      <div id="statusMsg" class="alert hidden"></div>
+
+      <!-- Auth Card -->
+      <section id="authCard" class="card">
+        <div class="row-between">
+          <strong>Account Connection</strong>
+          <button id="syncTabBtn" class="btn-secondary btn-sm">Sync from Dashboard Tab</button>
+        </div>
+        <div class="field-group">
+          <label for="apiUrlInput">API Server URL</label>
+          <input id="apiUrlInput" type="url" placeholder="http://localhost:4000" />
+        </div>
+        <div id="signedOutBox">
+          <div class="field-group">
+            <label for="tokenInput">Session Token (from /dashboard/copilot)</label>
+            <input id="tokenInput" type="password" placeholder="Paste Job Agent session token..." />
+          </div>
+          <button id="saveAuthBtn" class="btn-primary full">Connect Account</button>
+        </div>
+        <div id="signedInBox" class="hidden row-between">
+          <span id="userLabel" class="muted">Connected</span>
+          <button id="signOutBtn" class="btn-secondary btn-sm">Disconnect</button>
+        </div>
+      </section>
+
+      <!-- Active Portal Actions -->
+      <section id="actionsCard" class="card hidden">
+        <div class="section-title">Active Page Actions</div>
+        <p id="pageSummary" class="muted"></p>
+
+        <div class="btn-stack">
+          <button id="scanCardsBtn" class="btn-secondary full">
+            1. Scan Search Page Jobs into Queue
+          </button>
+          <button id="prepareCurrentBtn" class="btn-primary full">
+            2. Score &amp; AI-Prepare Current Job
+          </button>
+          <button id="autofillBtn" class="btn-emerald full">
+            3. Autofill Application Form on Page
+          </button>
+        </div>
+
+        <div id="preparedBox" class="prepared-box hidden">
+          <div class="row-between">
+            <strong id="matchScoreText">Match: --%</strong>
+            <span id="appStatusBadge" class="badge-sm">prepared</span>
+          </div>
+          <label class="small-label">Prepared Cover Letter</label>
+          <textarea id="coverLetterPreview" rows="4" readonly></textarea>
+          <div id="unansweredBox" class="warn-box hidden"></div>
+
+          <div class="confirm-row">
+            <input id="confirmRefInput" type="text" placeholder="Confirmation ID / note (optional)" />
+            <button id="markSubmittedBtn" class="btn-primary btn-sm">Log Submitted</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

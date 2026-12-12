@@ -52,32 +52,86 @@ function injectedExtractPage(portalConfigs, detectedPortalId) {
     )
   );
 
-  // Extract visible job cards on search pages
+  // Extract visible job cards on search or home feed pages
   const cards = [];
+  const seenUrls = new Set();
+
+  const pushCard = (href, titleRaw, companyRaw, locationRaw, snippetRaw) => {
+    if (!href || !/^https?:\/\//i.test(href)) return;
+    let cleanUrl = href;
+    try {
+      const u = new URL(href);
+      cleanUrl = `${u.origin}${u.pathname}`;
+    } catch {}
+    if (seenUrls.has(cleanUrl)) return;
+
+    const titleClean = (titleRaw || '').split(/\r?\n/)[0].replace(/\s+/g, ' ').trim();
+    if (!titleClean || titleClean.length < 3) return;
+    seenUrls.add(cleanUrl);
+
+    const companyClean = (companyRaw || 'Listed on Portal').replace(/\s+/g, ' ').trim();
+    const locClean = (locationRaw || '').replace(/\s+/g, ' ').trim();
+    const snippetClean = (snippetRaw || titleClean).replace(/\s+/g, ' ').trim();
+
+    cards.push({
+      portalName: cfg?.id || 'linkedin',
+      canonicalUrl: cleanUrl,
+      title: titleClean.slice(0, 200),
+      companyName: companyClean.slice(0, 150) || 'Listed on Portal',
+      location: locClean.slice(0, 150),
+      workMode: /remote/i.test(snippetClean)
+        ? 'remote'
+        : /hybrid/i.test(snippetClean)
+          ? 'hybrid'
+          : /on-?site/i.test(snippetClean)
+            ? 'onsite'
+            : 'unknown',
+      descriptionRaw:
+        snippetClean.length >= 30
+          ? snippetClean.slice(0, 8000)
+          : `${titleClean} at ${companyClean} (${cleanUrl})`,
+    });
+  };
+
   if (cfg?.selectors?.card) {
-    const cardEls = Array.from(document.querySelectorAll(cfg.selectors.card)).slice(0, 20);
+    const cardEls = Array.from(document.querySelectorAll(cfg.selectors.card)).slice(0, 25);
     for (const card of cardEls) {
-      const linkEl = card.matches('a[href]') ? card : card.querySelector('a[href]');
+      const linkEl = card.matches('a[href]')
+        ? card
+        : card.querySelector(`a[href*="${cfg.jobUrlMatch || ''}"]`) || card.querySelector('a[href]');
       const href = linkEl?.href;
-      if (!href || !/^https?:\/\//i.test(href)) continue;
       const titleText =
-        card.querySelector('h1, h2, h3, h4, [class*="title" i]')?.innerText?.trim() ||
-        linkEl.innerText?.trim() ||
+        card.querySelector('h1, h2, h3, h4, [class*="title" i], strong')?.innerText?.trim() ||
+        linkEl?.innerText?.trim() ||
         '';
-      if (!titleText) continue;
       const companyText =
         card.querySelector('[class*="company" i], [class*="org" i], [class*="subtitle" i]')
           ?.innerText?.trim() || 'Listed on Portal';
-      const snippet = (card.innerText || titleText).replace(/\s+/g, ' ').trim();
-      cards.push({
-        portalName: cfg.id,
-        canonicalUrl: href,
-        title: titleText.slice(0, 200),
-        companyName: companyText.slice(0, 150),
-        location: '',
-        workMode: 'unknown',
-        descriptionRaw: snippet.length >= 30 ? snippet : `${titleText} at ${companyText} (${href})`,
-      });
+      pushCard(href, titleText, companyText, '', card.innerText || titleText);
+    }
+  }
+
+  // Universal fallback: match any visible job detail anchors matching portal jobUrlMatch
+  if (cards.length === 0 && cfg?.jobUrlMatch) {
+    const links = Array.from(document.querySelectorAll(`a[href*="${cfg.jobUrlMatch}"]`));
+    for (const link of links) {
+      if (cards.length >= 20) break;
+      const rect = link.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+
+      const container = link.closest('li, article, [data-job-id], div') || link.parentElement || link;
+      const lines = (container.innerText || link.innerText || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !/^(promoted|easy apply|save|hide|viewed)$/i.test(l));
+
+      const titleText = (link.innerText || lines[0] || '').trim();
+      const metaLine = lines.find((l) => l !== titleText && !l.includes(titleText)) || '';
+      const metaParts = metaLine.split('·').map((s) => s.trim());
+      const companyText = metaParts[0] || 'Listed on Portal';
+      const locText = metaParts[1] || '';
+
+      pushCard(link.href, titleText, companyText, locText, lines.join(' · '));
     }
   }
 

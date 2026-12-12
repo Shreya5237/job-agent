@@ -16,13 +16,13 @@ export const PORTAL_CONFIGS = [
     id: 'linkedin',
     name: 'LinkedIn Jobs',
     hosts: ['linkedin.com'],
-    jobUrlMatch: '/jobs/',
+    jobUrlMatch: '/jobs/view/',
     selectors: {
       title: '.job-details-jobs-unified-top-card__job-title h1, h1.top-card-layout__title, h1',
       company: '.job-details-jobs-unified-top-card__company-name a, .topcard__org-name-link',
       location: '.job-details-jobs-unified-top-card__primary-description-container, .topcard__flavor--bullet',
       description: '.jobs-description__content, .description__text',
-      card: '.jobs-search-results__list-item, .job-card-container',
+      card: '.jobs-search-results__list-item, .job-card-container, [data-job-id], .discovery-templates-entity-item',
     },
   },
   {
